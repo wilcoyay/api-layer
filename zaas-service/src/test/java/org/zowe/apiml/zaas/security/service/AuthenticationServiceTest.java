@@ -11,6 +11,7 @@
 package org.zowe.apiml.zaas.security.service;
 
 
+import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -792,26 +793,14 @@ public class AuthenticationServiceTest { //NOSONAR, needs to be public
         void givenPeerUnreachableOnInvalidateAnotherInstance_thenReturnFalseInsteadOfFailing() {
             String token = "jwtToken";
 
-            Application application = mock(Application.class);
-            ApplicationInfoManager applicationInfoManager = mock(ApplicationInfoManager.class);
+            var myInstance = createInstanceInfo("myInstance", "localhost", 1433, true);
+            var otherInstance = createInstanceInfo("otherInstance", "localhost", 1434, true);
 
-            InstanceInfo myInstance = mock(InstanceInfo.class);
-            InstanceInfo otherInstance = mock(InstanceInfo.class);
-
-            when(eurekaClient.getApplication(CoreService.ZAAS.getServiceId()))
-                .thenReturn(application);
-
-            when(eurekaClient.getApplicationInfoManager())
-                .thenReturn(applicationInfoManager);
-
-            when(applicationInfoManager.getInfo())
-                .thenReturn(myInstance);
-
-            when(myInstance.getInstanceId())
-                .thenReturn("myInstance");
-
-            when(application.getInstances())
+            when(discoveryClient.getInstances(CoreService.ZAAS.getServiceId()))
                 .thenReturn(List.of(myInstance, otherInstance));
+
+            when(selfRegistration.instanceId())
+                .thenReturn("myInstance");
 
             doThrow(new ResourceAccessException(
                 "I/O error on DELETE request for \"https://localhost:10010/gateway/api/v1/auth/invalidate\"",
